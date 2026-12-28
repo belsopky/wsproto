@@ -10,6 +10,7 @@ import pytest
 
 from wsproto import extensions as wpext
 from wsproto import frame_protocol as fp
+from wsproto.utilities import LocalProtocolError
 
 
 class TestBuffer:
@@ -1042,15 +1043,17 @@ class TestFrameProtocolSend:
         with pytest.raises(TypeError):
             proto.close(reason="termites")
 
-    def test_no_status_rcvd_close_reason(self) -> None:
+    def test_no_status_rcvd_close_reason_raises(self) -> None:
         proto = fp.FrameProtocol(client=False, extensions=[])
-        data = proto.close(code=fp.CloseReason.NO_STATUS_RCVD)
-        assert data == b"\x88\x00"
+        msg = "local-only close codes must not be sent"
+        with pytest.raises(LocalProtocolError, match=msg):
+            proto.close(code=fp.CloseReason.NO_STATUS_RCVD)
 
-    def test_local_only_close_reason(self) -> None:
+    def test_local_only_close_reason_raises(self) -> None:
         proto = fp.FrameProtocol(client=False, extensions=[])
-        data = proto.close(code=fp.CloseReason.ABNORMAL_CLOSURE)
-        assert data == b"\x88\x02\x03\xe8"
+        msg = "local-only close codes must not be sent"
+        with pytest.raises(LocalProtocolError, match=msg):
+            proto.close(code=fp.CloseReason.ABNORMAL_CLOSURE)
 
     def test_ping_without_payload(self) -> None:
         proto = fp.FrameProtocol(client=False, extensions=[])
